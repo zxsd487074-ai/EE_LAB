@@ -196,7 +196,7 @@ fieldset.ch1 legend{color:#b08d00}fieldset.ch2 legend{color:#0a8fb0}
         <div id="optW" class="sw" role="group" aria-label="跳線顏色" hidden></div>
       </div>
     </div>
-    <div class="board panel"><svg id="board" viewBox="0 0 660 435" role="img" aria-label="麵包板與儀器接線端子"></svg></div>
+    <div class="board panel"><svg id="board" viewBox="0 0 990 390" role="img" aria-label="麵包板與儀器接線端子"></svg></div>
     <p id="hint" class="hint" aria-live="polite"></p>
 
     <section class="panel" id="figwrap" hidden style="padding:10px 14px"><h2 style="margin-bottom:8px">本實驗電路圖</h2><div class="figs" id="figpanel"></div><div id="guidebox" hidden style="margin-top:10px"><h2 style="margin-bottom:4px">接線步驟(麵包板上的半透明零件)</h2><ol id="guidelist" style="margin:0;padding-left:20px"></ol><button type="button" id="guideoff" style="margin-top:6px">關閉接法提示</button></div></section>
@@ -353,31 +353,34 @@ const lastVd=new Map();
 
 /* ---------- 麵包板與端子座標 ---------- */
 const svg=$('board');const points={};const strips=new Map();
-const P=18,X0=70,colX=c=>X0+(c-1)*P;
-const rowsTop=[175,193,211,229,247],rowsBot=[283,301,319,337,355];
+const P=14,X0=60,NC=63,colX=c=>X0+(c-1)*P;
+const rowsTop=[160,174,188,202,216],rowsBot=[254,268,282,296,310];
+const GY=(rowsTop[4]+rowsBot[0])/2,BX0=30,BX1=colX(NC)+30;
 const defs=el('defs',{},svg);const flt=el('filter',{id:'blur',x:'-150%',y:'-150%',width:'400%',height:'400%'},defs);el('feGaussianBlur',{stdDeviation:5},flt);
-el('rect',{x:40,y:92,width:582,height:330,rx:8,class:'bb'},svg);
-el('rect',{x:48,y:257,width:566,height:16,rx:3,class:'groove'},svg);
-for(const c of [1,5,10,15,20,25,30])el('text',{x:colX(c),y:268.5,class:'cn'},svg).textContent=c;
-const rails=[['RU+',118,'p'],['RU-',136,'n'],['RL+',385,'p'],['RL-',403,'n']];
+el('rect',{x:BX0,y:92,width:BX1-BX0,height:280,rx:8,class:'bb'},svg);
+el('rect',{x:BX0+8,y:GY-9,width:BX1-BX0-16,height:18,rx:3,class:'groove'},svg);
+for(let c=1;c<=NC;c++)if(c===1||c%5===0){el('text',{x:colX(c),y:rowsTop[0]-8,class:'cn'},svg).textContent=c;el('text',{x:colX(c),y:rowsBot[4]+17,class:'cn'},svg).textContent=c;}
+['J','I','H','G','F'].forEach((l,i)=>{for(const x of [BX0+12,BX1-12])el('text',{x,y:rowsTop[i]+3,class:'cn'},svg).textContent=l;});
+['E','D','C','B','A'].forEach((l,i)=>{for(const x of [BX0+12,BX1-12])el('text',{x,y:rowsBot[i]+3,class:'cn'},svg).textContent=l;});
+const rails=[['RU+',118,'p'],['RU-',132,'n'],['RL+',336,'p'],['RL-',350,'n']];
 for(const [k,y,t] of rails){
-  const ly=t==='p'?y-10:y+10;el('line',{x1:54,x2:608,y1:ly,y2:ly,class:t==='p'?'rail-p':'rail-n'},svg);
-  el('text',{x:58,y:y+3.5,class:'bbtxt'},svg).textContent=t==='p'?'+':'−';
+  const ly=t==='p'?y-8:y+8;el('line',{x1:BX0+22,x2:BX1-22,y1:ly,y2:ly,class:t==='p'?'rail-p':'rail-n'},svg);
+  for(const x of [BX0+12,BX1-12])el('text',{x,y:y+3.5,class:'bbtxt'},svg).textContent=t==='p'?'+':'−';
 }
-function addPoint(id,x,y,node,kind){points[id]={id,x,y,node,kind};if(kind==='hole'){const r=el('rect',{x:x-3.4,y:y-3.4,width:6.8,height:6.8,rx:1.4,class:'hole'},svg);(strips.get(node)||strips.set(node,[]).get(node)).push(r);}}
-for(let c=1;c<=30;c++){rowsTop.forEach((y,i)=>addPoint(`T${c}_${i}`,colX(c),y,`T${c}`,'hole'));rowsBot.forEach((y,i)=>addPoint(`B${c}_${i}`,colX(c),y,`B${c}`,'hole'));}
-for(const [k,y] of rails)for(let i=0;i<25;i++)addPoint(`${k}_${i}`,97+i*P+Math.floor(i/5)*9,y,k,'hole');
-const GROUPS=[['電源供應器',[['PS+',72,'#d64545','+'],['PS-',112,'#2b2b2b','−']]],
-  ['訊號產生器',[['FGO',200,'#9aa0a6','OUT'],['FGG',240,'#2b2b2b','GND']]],
-  ['示波器',[['CH1',330,'#e8b400','CH1'],['CH2',370,'#1fb6d9','CH2'],['SCG',410,'#2b2b2b','GND']]],
-  ['三用電表',[['MC',520,'#2b2b2b','COM'],['MV',565,'#d64545','V/Ω/mA']]]];
+function addPoint(id,x,y,node,kind){points[id]={id,x,y,node,kind};if(kind==='hole'){const r=el('rect',{x:x-3,y:y-3,width:6,height:6,rx:1.2,class:'hole'},svg);(strips.get(node)||strips.set(node,[]).get(node)).push(r);}}
+for(let c=1;c<=NC;c++){rowsTop.forEach((y,i)=>addPoint(`T${c}_${i}`,colX(c),y,`T${c}`,'hole'));rowsBot.forEach((y,i)=>addPoint(`B${c}_${i}`,colX(c),y,`B${c}`,'hole'));}
+for(const [k,y] of rails)for(let i=0;i<50;i++)addPoint(`${k}_${i}`,colX(3+i+Math.floor(i/5)),y,k,'hole');
+const GROUPS=[['電源供應器',[['PS+',64,'#d64545','+'],['PSG',104,'#2fa84f','GND'],['PS-',144,'#2b2b2b','−']]],
+  ['訊號產生器',[['FGO',270,'#9aa0a6','OUT'],['FGG',310,'#2b2b2b','GND']]],
+  ['示波器',[['CH1',440,'#e8b400','CH1'],['CH2',480,'#1fb6d9','CH2'],['SCG',520,'#2b2b2b','GND']]],
+  ['三用電表',[['MC',660,'#2b2b2b','COM'],['MV',705,'#d64545','V/Ω/mA']]]];
 for(const [name,posts] of GROUPS){
   const xs=posts.map(p=>p[1]),x0=Math.min(...xs)-26,x1=Math.max(...xs)+26;
   el('rect',{x:x0,y:6,width:x1-x0,height:62,rx:6,class:'tgrp'},svg);el('text',{x:(x0+x1)/2,y:19,class:'tlabel'},svg).textContent=name;
   for(const [id,x,c,t] of posts){addPoint(id,x,38,id,'term');el('circle',{cx:x,cy:38,r:9,fill:c,stroke:'#0008','stroke-width':1},svg);el('circle',{cx:x,cy:38,r:3.4,fill:'#111'},svg);el('text',{x,y:61,class:'tsub'},svg).textContent=t;}
 }
-el('path',{d:'M240 54 V80 H410 V54',class:'com'},svg);
-{const t=el('text',{x:325,y:83.5,class:'tlabel'},svg);t.textContent='GND 於儀器內部共地';t.setAttribute('style','paint-order:stroke;stroke:var(--bg);stroke-width:5px');}
+el('path',{d:'M104 54 V80 H520 V54 M310 54 V80',class:'com'},svg);
+{const t=el('text',{x:410,y:83.5,class:'tlabel'},svg);t.textContent='三台儀器的 GND 內部相通(接地)';t.setAttribute('style','paint-order:stroke;stroke:var(--bg);stroke-width:5px');}
 const gGuide=el('g',{opacity:.5,'pointer-events':'none'},svg),gParts=el('g',{},svg),gOver=el('g',{},svg);
 const ring=el('circle',{r:8,class:'ring',visibility:'hidden'},gOver);
 const ghost=el('path',{class:'ghost',visibility:'hidden'},gOver);
@@ -390,13 +393,13 @@ let guide=null;
 const labelOf=p=>{const L=S.parts.includes(p)?S.parts:(guide||[]);return ({R:'R',LED:'D',IC:'U'}[p.type])+(L.filter(q=>q.type===p.type).indexOf(p)+1);};
 const icPin=(p,n)=>n<=7?`B${p.col+n-1}`:`T${p.col+(14-n)}`;
 function drawIC(p,g){
-  const x1=colX(p.col)-9,x2=colX(p.col+6)+9;
+  const x1=colX(p.col)-8,x2=colX(p.col+6)+8,y1=GY-6,y2=GY+6;
   for(let k=0;k<7;k++){const x=colX(p.col+k);
-    el('line',{x1:x,y1:258,x2:x,y2:247,class:'leg'},g);el('line',{x1:x,y1:272,x2:x,y2:283,class:'leg'},g);}
-  el('rect',{x:x1,y:258,width:x2-x1,height:14,rx:2,fill:'#1c1c1c',stroke:'#000'},g);
-  el('path',{d:`M${x1} 262 A3 3 0 0 1 ${x1} 268`,fill:'none',stroke:'#777','stroke-width':1},g);
-  for(let k=0;k<7;k++){const x=colX(p.col+k);el('text',{x,y:271,class:'icpin'},g).textContent=k+1;el('text',{x,y:264.6,class:'icpin'},g).textContent=14-k;}
-  el('text',{x:(x1+x2)/2,y:268.6,fill:'#ddd','text-anchor':'middle',style:'font:600 7px IBM Plex Mono,monospace'},g).textContent='LM324';
+    el('line',{x1:x,y1:y1,x2:x,y2:rowsTop[4],class:'leg'},g);el('line',{x1:x,y1:y2,x2:x,y2:rowsBot[0],class:'leg'},g);}
+  el('rect',{x:x1,y:y1,width:x2-x1,height:12,rx:2,fill:'#1c1c1c',stroke:'#000'},g);
+  el('path',{d:`M${x1} ${GY-3} A3 3 0 0 1 ${x1} ${GY+3}`,fill:'none',stroke:'#777','stroke-width':1},g);
+  for(let k=0;k<7;k++){const x=colX(p.col+k);el('text',{x,y:y2-0.8,class:'icpin'},g).textContent=k+1;el('text',{x,y:y1+5.8,class:'icpin'},g).textContent=14-k;}
+  el('text',{x:(x1+x2)/2,y:GY+2.6,fill:'#ddd','text-anchor':'middle',style:'font:600 6px IBM Plex Mono,monospace'},g).textContent='LM324';
 }
 function drawPart(p,par=gParts){
   const g=el('g',{},par);
@@ -407,7 +410,7 @@ function drawPart(p,par=gParts){
     el('path',{d,fill:'none',stroke:p.wcol,'stroke-width':3.4,'stroke-linecap':'round'},g);return;}
   const dx=B.x-A.x,dy=B.y-A.y,ang=Math.atan2(dy,dx)*180/Math.PI,mx=(A.x+B.x)/2,my=(A.y+B.y)/2;
   el('line',{x1:A.x,y1:A.y,x2:B.x,y2:B.y,class:'leg'},g);
-  const b=el('g',{transform:`translate(${mx} ${my}) rotate(${ang})`},g);
+  const b=el('g',{transform:`translate(${mx} ${my}) rotate(${ang}) scale(0.85)`},g);
   if(p.type==='R'){
     if(p.hot)el('rect',{x:-15,y:-6.5,width:30,height:13,rx:5,fill:'#ff3b30',opacity:.55,filter:'url(#blur)'},b);
     const five=p.tol===1;
@@ -436,9 +439,9 @@ function setBright(id,b){const e=ledEls.get(id);if(!e||e.burned)return;e.glow.se
 
 /* ---------- 互動 ---------- */
 function svgPt(e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const m=svg.getScreenCTM();return m?pt.matrixTransform(m.inverse()):{x:0,y:0};}
-function nearest(x,y){let best=null,bd=1e9;for(const id in points){const p=points[id],d=Math.hypot(p.x-x,p.y-y),lim=p.kind==='term'?13:9;if(d<lim&&d<bd){bd=d;best=p;}}return best;}
+function nearest(x,y){let best=null,bd=1e9;for(const id in points){const p=points[id],d=Math.hypot(p.x-x,p.y-y),lim=p.kind==='term'?13:6.5;if(d<lim&&d<bd){bd=d;best=p;}}return best;}
 function partDist(p,x,y){
-  if(p.type==='IC'){const x1=colX(p.col)-9,x2=colX(p.col+6)+9;const dx=Math.max(x1-x,0,x-x2),dy=Math.max(247-y,0,y-283);return Math.hypot(dx,dy);}
+  if(p.type==='IC'){const x1=colX(p.col)-9,x2=colX(p.col+6)+9;const dx=Math.max(x1-x,0,x-x2),dy=Math.max(rowsTop[4]-y,0,y-rowsBot[0]);return Math.hypot(dx,dy);}
   const A=points[p.a],B=points[p.b];
   if(p.type!=='W'){const dx=B.x-A.x,dy=B.y-A.y,l2=dx*dx+dy*dy||1,t=clamp(((x-A.x)*dx+(y-A.y)*dy)/l2,0,1);return Math.hypot(A.x+t*dx-x,A.y+t*dy-y);}
   const {cx,cy}=wireCtrl(A,B);let m=1e9;for(let i=0;i<=20;i++){const t=i/20,u=1-t;m=Math.min(m,Math.hypot(u*u*A.x+2*u*t*cx+t*t*B.x-x,u*u*A.y+2*u*t*cy+t*t*B.y-y));}return m;}
@@ -455,12 +458,12 @@ function place(pt){
   if(S.tool==='IC'){
     const m=/^([TB])(\d+)_/.exec(pt.id);
     if(!m){say('請把 IC 放在麵包板中央區域,不是電源軌。',true);return;}
-    const col=+m[2];if(col>24){say('LM324 要佔 7 欄,請往左邊放。',true);return;}
+    const col=+m[2];if(col>NC-6){say('LM324 要佔 7 欄,請往左邊放。',true);return;}
     S.parts.push(newPart('IC',null,null,{col}));changed();return;}
   if(!S.pending){S.pending={a:pt.id};hover(pt,pt);hint();return;}
   if(S.pending.a===pt.id)return;
   const a=S.pending.a;
-  if(S.tool==='R'&&Math.hypot(points[a].x-pt.x,points[a].y-pt.y)<34){say('電阻跨距太小,請拉開至少 2 格。',true);return;}
+  if(S.tool==='R'&&Math.hypot(points[a].x-pt.x,points[a].y-pt.y)<26){say('電阻跨距太小,請拉開至少 2 格。',true);return;}
   S.parts.push(newPart(S.tool,a,pt.id,S.tool==='R'?{e:tolErr(S.rtol)}:{}));
   S.pending=null;hover(null,null);changed();hint();
 }
@@ -488,7 +491,7 @@ function buildNets(){
   const par=new Map();
   const find=k=>{if(!par.has(k))par.set(k,k);let r=k;while(par.get(r)!==r)r=par.get(r);let c=k;while(par.get(c)!==r){const n=par.get(c);par.set(c,r);c=n;}return r;};
   const union=(a,b)=>{a=find(a);b=find(b);if(a!==b)par.set(a,b);};
-  union('FGG','SCG');
+  union('FGG','SCG');union('FGG','PSG');
   for(const p of S.parts)if(p.type==='W')union(points[p.a].node,points[p.b].node);
   return find;
 }
@@ -1085,7 +1088,7 @@ LAB.onChange=()=>{if(LAB.cur===1)LABS[1].recalc(LAB.P);};
 
 
 /* ---------- 接線提示(半透明疊在麵包板上) ---------- */
-const TNAME={'PS+':'電源供應器 +','PS-':'電源供應器 −',FGO:'訊號產生器 OUT',FGG:'訊號產生器 GND',CH1:'示波器 CH1',CH2:'示波器 CH2',SCG:'示波器 GND',MC:'電表 COM',MV:'電表 V/Ω/mA'};
+const TNAME={PSG:'電源供應器 GND(接地)','PS+':'電源供應器 +','PS-':'電源供應器 −',FGO:'訊號產生器 OUT',FGG:'訊號產生器 GND',CH1:'示波器 CH1',CH2:'示波器 CH2',SCG:'示波器 GND',MC:'電表 COM',MV:'電表 V/Ω/mA'};
 function pname(id){
   if(TNAME[id])return TNAME[id];
   let m=/^([TB])(\d+)_(\d)$/.exec(id);if(m)return `第 ${m[2]} 欄${m[1]==='T'?'上':'下'}半第 ${+m[3]+1} 列`;
