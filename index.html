@@ -275,13 +275,13 @@ fieldset.ch1 legend{color:#b08d00}fieldset.ch2 legend{color:#0a8fb0}
     </section>
 
     <section class="inst panel" aria-label="電源供應器">
-      <header><h2>電源供應器</h2><span class="tag">DC 0–30 V · 0–1 A</span></header>
+      <header><h2>電源供應器</h2><span class="tag">DC −30~+30 V · 0–1 A</span></header>
       <div class="inst-body">
         <div class="disp">
           <div class="lcd"><small>輸出電壓</small><span id="psv">0.00</span><i>V</i></div>
           <div class="lcd"><small>輸出電流</small><span id="psi">0.000</span><i>A</i></div>
         </div>
-        <div class="fld"><div class="row"><label for="pv">設定電壓</label><span id="pvt"></span></div><input type="range" id="pv" min="0" max="30" step="0.1"></div>
+        <div class="fld"><div class="row"><label for="pv">設定電壓</label><span id="pvt"></span></div><input type="range" id="pv" min="-30" max="30" step="0.1"></div>
         <div class="fld"><div class="row"><label for="pi">電流限制</label><span id="pit"></span></div><input type="range" id="pi" min="0.01" max="1" step="0.01"></div>
         <div class="row"><div class="mode"><span class="pill" id="pmode">OFF</span></div><button class="big" type="button" id="pon" aria-pressed="false">輸出 OFF</button></div>
       </div>
@@ -530,7 +530,7 @@ function runNewton(C,t,mode,opt={}){
   for(const r of C.Rs)stamp(A0,r.a,r.b,1/r.r);
   if(fgOn){stamp(A0,C.fgi,C.fgo,1/50);const k=N+fk;A0[C.fgi][k]+=1;A0[k][C.fgi]+=1;b0[k]=fgValue(t);}
   if(pk>=0){const k=N+pk,p=C.psp,q=C.psn;if(p>=0){A0[p][k]+=1;A0[k][p]+=1;}if(q>=0){A0[q][k]-=1;A0[k][q]-=1;}b0[k]=S.ps.v;}
-  if(mode==='cc'){if(C.psp>=0)b0[C.psp]+=S.ps.ilim;if(C.psn>=0)b0[C.psn]-=S.ps.ilim;}
+  if(mode==='cc'){const ic=S.ps.v<0?-S.ps.ilim:S.ps.ilim;if(C.psp>=0)b0[C.psp]+=ic;if(C.psn>=0)b0[C.psn]-=ic;}
   if(opt.inj){if(C.mp>=0)b0[C.mp]+=opt.inj;if(C.mn>=0)b0[C.mn]-=opt.inj;}
   for(const o of C.OA)if(o.o>=0)A0[o.o][o.o]+=GO;
   let x=new Float64Array(n);
@@ -547,13 +547,13 @@ function runNewton(C,t,mode,opt={}){
     if(conv)break;
   }
   const V=i=>i<0?0:x[i];
-  return {mode,psI:mode==='cv'?-x[N+pk]:(mode==='cc'?S.ps.ilim:0),psV:V(C.psp)-V(C.psn),ch1:V(C.c1),ch2:V(C.c2),mv:V(C.mp)-V(C.mn),
+  return {mode,psI:mode==='cv'?-x[N+pk]:(mode==='cc'?(S.ps.v<0?-S.ps.ilim:S.ps.ilim):0),psV:V(C.psp)-V(C.psn),ch1:V(C.c1),ch2:V(C.c2),mv:V(C.mp)-V(C.mn),
     D:C.Ds.map(d=>({id:d.id,v:d.vd,i:d.Is*(Math.exp(Math.min(d.vd/d.nVt,60))-1)})),R:C.Rs.map(r=>({id:r.id,v:V(r.a)-V(r.b)}))};
 }
 function simAt(C,t){
   const mode=!S.ps.on?'off':(C.psp===C.psn?'cc':'cv');
   let r=runNewton(C,t,mode);
-  if(mode==='cv'&&r.psI>S.ps.ilim)r=runNewton(C,t,'cc');
+  if(mode==='cv'&&Math.abs(r.psI)>S.ps.ilim)r=runNewton(C,t,'cc');
   return r;
 }
 function measureOhm(C){
@@ -693,7 +693,7 @@ function renderReadout(){
   $('rd').innerHTML=`<table class="tbl"><thead><tr><th>元件</th><th>電壓</th><th>電流</th><th>功率</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function renderInstr(){
-  const on=S.ps.on;$('psv').textContent=(on?Math.max(R.ps.v,0):0).toFixed(2);$('psi').textContent=(on?R.ps.i:0).toFixed(3);
+  const on=S.ps.on;$('psv').textContent=(on?R.ps.v:0).toFixed(2);$('psi').textContent=(on?R.ps.i:0).toFixed(3);
   const m=!on?'off':R.ps.mode;const pm=$('pmode');pm.textContent=m==='cv'?'CV 定電壓':m==='cc'?'CC 限流中':'OFF';pm.className='pill '+(m==='off'?'':m);
 }
 
